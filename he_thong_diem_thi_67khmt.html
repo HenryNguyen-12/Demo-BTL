@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Tiền xử lý & Thống kê Điểm thi - Lớp 67.KHMT</title>
+    <!-- Tải Tailwind CSS và Font Inter -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tải Font Awesome cho biểu tượng học thuật -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#1F4E78',
+                            dark: '#163856',
+                            light: '#2B6CB0',
+                            soft: '#EBF3FA'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tùy chỉnh thanh cuộn và hiệu ứng chuyển tab mượt mà */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .tab-active {
+            border-bottom: 3px solid #1F4E78;
+            color: #1F4E78;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Thanh tiêu đề học thuật (Header) -->
+    <header class="bg-[#1F4E78] text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center text-2xl font-bold border border-white/25 shrink-0">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 text-xs uppercase tracking-wider text-blue-200 font-semibold">
+                            <span>Khoa Công nghệ Thông tin • Trường ĐH Nha Trang</span>
+                            <span class="px-2 py-0.5 rounded-full bg-white/15 text-white">Lớp 67.KHMT</span>
+                        </div>
+                        <h1 class="text-lg sm:text-xl font-bold leading-snug mt-0.5">
+                            Hệ thống Tiền xử lý, Làm sạch, Xếp loại & Thống kê Điểm thi
+                        </h1>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="bg-[#163856] px-3 py-1.5 rounded-lg border border-white/15">
+                        <i class="fa-solid fa-users mr-1.5 text-blue-300"></i>
+                        Nhóm: Kiệt (67131560) • Dũng (67130577) • Tuấn (67134370)
+                    </span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hộp thông báo trạng thái (Message Box thay thế alert) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- Nội dung chính -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Thanh điều hướng Tab 4 bước quy trình -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 mb-6 overflow-x-auto">
+            <nav class="flex border-b border-slate-200 min-w-max">
+                <button onclick="chuyenTab('tab-nhap')" id="btn-tab-nhap" class="tab-active px-6 py-4 text-sm flex items-center gap-2 transition hover:bg-slate-50">
+                    <span class="w-6 h-6 rounded-full bg-[#1F4E78] text-white text-xs flex items-center justify-center font-bold">1</span>
+                    <span>Dữ liệu thô (diem_thi.csv)</span>
+                </button>
+                <button onclick="chuyenTab('tab-lam-sach')" id="btn-tab-lam-sach" class="px-6 py-4 text-sm text-slate-600 flex items-center gap-2 transition hover:bg-slate-50">
+                    <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs flex items-center justify-center font-bold">2</span>
+                    <span>Làm sạch & Kiểm tra OOP</span>
+                    <span id="badge-loi" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-red-100 text-red-700 font-semibold">0 lỗi</span>
+                </button>
+                <button onclick="chuyenTab('tab-thong-ke')" id="btn-tab-thong-ke" class="px-6 py-4 text-sm text-slate-600 flex items-center gap-2 transition hover:bg-slate-50">
+                    <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs flex items-center justify-center font-bold">3</span>
+                    <span>Thống kê & Cảnh báo học vụ (SQLite)</span>
+                </button>
+            </nav>
+
+            <!-- Thanh công cụ nhanh toàn cục -->
+            <div class="px-6 py-3 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="napDuLieuMau()" class="px-3.5 py-2 bg-[#1F4E78] hover:bg-[#163856] text-white text-xs sm:text-sm font-medium rounded-lg shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-database"></i>
+                        <span>Nạp dữ liệu mẫu lớp 67.KHMT</span>
+                    </button>
+                    <label class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-medium rounded-lg shadow-sm transition cursor-pointer flex items-center gap-2">
+                        <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                        <span>Tải tệp .csv từ máy</span>
+                        <input type="file" id="inputCsvFile" accept=".csv" class="hidden" onchange="docFileCsvTuMay(event)">
+                    </label>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="xuatFileCsvSach()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium rounded-lg shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Xuất diem_sach.csv</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: NHẬP DỮ LIỆU THÔ ==================== -->
+        <section id="tab-nhap" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Cột trái: Form thêm 1 dòng kiểm thử trực tiếp -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                    <h2 class="text-base font-bold text-[#1F4E78] flex items-center gap-2 mb-1">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Thêm bản ghi kiểm thử (Test OOP)</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mb-4">
+                        Thử nhập dữ liệu bẩn (dấu phẩy thập phân, điểm &gt; 10, để trống ô điểm, sai lớp...) để kiểm tra bộ lọc <code class="bg-slate-100 px-1 rounded">SinhVien</code>.
+                    </p>
+                    <form id="formThemDong" onsubmit="themDongThuCong(event)" class="space-y-3 text-sm">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">MSSV (8 số)</label>
+                                <input type="text" id="inMssv" placeholder="VD: 67130999" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#1F4E78]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Lớp</label>
+                                <input type="text" id="inLop" value="67.KHMT" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#1F4E78]">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Họ và tên (có thể nhập dấu phẩy/khoảng trắng)</label>
+                            <input type="text" id="inHoTen" placeholder='VD: "Lê, Hoàng   Nam"' class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#1F4E78]">
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Toán</label>
+                                <input type="text" id="inToan" placeholder="8,5" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#1F4E78]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Lý</label>
+                                <input type="text" id="inLy" placeholder="Trống = None" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#1F4E78]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Hóa</label>
+                                <input type="text" id="inHoa" placeholder="9.0" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#1F4E78]">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 bg-[#1F4E78] hover:bg-[#163856] text-white font-semibold rounded-lg transition shadow-sm mt-2">
+                            <i class="fa-solid fa-plus mr-1.5"></i>Thêm vào bảng thô & Chạy xử lý
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Cột phải: Nội dung raw CSV -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h2 class="text-base font-bold text-[#1F4E78] flex items-center gap-2">
+                                <i class="fa-solid fa-file-code"></i>
+                                <span>Dữ liệu thô từ giáo vụ (diem_thi.csv - UTF-8)</span>
+                            </h2>
+                            <p class="text-xs text-slate-500">Chứa khoảng trắng thừa, dấu phẩy trong ngoặc kép, dấu phẩy thập phân, ô trống và bản ghi lỗi.</p>
+                        </div>
+                        <span id="demDongTho" class="px-2.5 py-1 bg-blue-50 text-[#1F4E78] text-xs font-semibold rounded-lg border border-blue-200">
+                            0 dòng dữ liệu
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-lg flex-grow max-h-[380px]">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead class="bg-slate-100 text-slate-700 sticky top-0">
+                                <tr>
+                                    <th class="py-2.5 px-3 border-b font-semibold">Dòng</th>
+                                    <th class="py-2.5 px-3 border-b font-semibold">mssv</th>
+                                    <th class="py-2.5 px-3 border-b font-semibold">ho_ten (thô)</th>
+                                    <th class="py-2.5 px-3 border-b font-semibold">lop</th>
+                                    <th class="py-2.5 px-3 border-b font-semibold text-center">toan</th>
+                                    <th class="py-2.5 px-3 border-b font-semibold text-center">ly</th>
+                                    <th class="py-2.5 px-3 border-b font-semibold text-center">hoa</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyDuLieuTho" class="divide-y divide-slate-200 font-mono text-xs"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: LÀM SẠCH & KIỂM TRA OOP ==================== -->
+        <section id="tab-lam-sach" class="hidden space-y-6">
+            <!-- Giải thích quy tắc xử lý -->
+            <div class="bg-[#EBF3FA] border border-blue-200 rounded-xl p-4 text-xs sm:text-sm text-[#1F4E78] flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <i class="fa-solid fa-shield-halved text-xl mt-0.5"></i>
+                    <div>
+                        <p class="font-bold">Cơ chế bảo toàn dữ liệu cho Học máy (Class SinhVien):</p>
+                        <p class="text-slate-700 mt-0.5">
+                            1. Chuẩn hóa Unicode NFC & biểu thức chính quy <code class="bg-white px-1.5 py-0.5 rounded border">re</code> • 
+                            2. Ô điểm bỏ trống giữ nguyên <code class="bg-white px-1.5 py-0.5 rounded border font-semibold text-amber-700">None</code> (tuyệt đối không gán 0) • 
+                            3. Chặn dữ liệu ngoài đoạn <code class="bg-white px-1.5 py-0.5 rounded border">[0, 10]</code> bằng <code class="bg-white px-1.5 py-0.5 rounded border text-red-600">ValueError</code>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khu vực 1: Bảng dữ liệu sạch hợp lệ lớp 67.KHMT -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-[#1F4E78] flex items-center gap-2">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                            <span>Bảng dữ liệu sạch hợp lệ - Lớp 67.KHMT (Bang_diem_tong_hop)</span>
+                        </h2>
+                        <p class="text-xs text-slate-500">Các dòng tô nền vàng nhạt là sinh viên thiếu điểm (so_mon_thieu &gt; 0), ĐTB chỉ tính trên các môn đã có điểm.</p>
+                    </div>
+                    <span id="demHopLe" class="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold">
+                        0 sinh viên hợp lệ
+                    </span>
+                </div>
+                <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead class="bg-[#1F4E78] text-white">
+                            <tr>
+                                <th class="py-3 px-3 font-semibold">MSSV</th>
+                                <th class="py-3 px-3 font-semibold">Họ và tên (Chuẩn hóa)</th>
+                                <th class="py-3 px-3 font-semibold text-center">Lớp</th>
+                                <th class="py-3 px-3 font-semibold text-center">Toán</th>
+                                <th class="py-3 px-3 font-semibold text-center">Lý</th>
+                                <th class="py-3 px-3 font-semibold text-center">Hóa</th>
+                                <th class="py-3 px-3 font-semibold text-center">Điểm TB</th>
+                                <th class="py-3 px-3 font-semibold text-center">Môn thiếu</th>
+                                <th class="py-3 px-3 font-semibold text-center">Học lực</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyDuLieuSach" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Khu vực 2: Nhật ký các bản ghi lỗi bị từ chối -->
+            <div class="bg-white rounded-xl shadow-sm border border-red-200 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-red-700 flex items-center gap-2">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>Nhật ký bản ghi lỗi bị từ chối (Bắt ngoại lệ raise ValueError)</span>
+                        </h2>
+                        <p class="text-xs text-slate-500">Các dòng vi phạm ràng buộc miền điểm, định dạng số, thiếu MSSV hoặc khác lớp 67.KHMT bị loại bỏ an toàn.</p>
+                    </div>
+                    <span id="demLoi" class="px-3 py-1 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-semibold">
+                        0 bản ghi lỗi
+                    </span>
+                </div>
+                <div id="danhSachLoiContainer" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: THỐNG KÊ & PHÂN TÍCH HỌC VỤ ==================== -->
+        <section id="tab-thong-ke" class="hidden space-y-6">
+            <!-- 5 thẻ chỉ số tổng quan (KPI Cards) -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div class="text-xs text-slate-500 font-medium">Sĩ số hợp lệ (67.KHMT)</div>
+                    <div id="kpiSiSo" class="text-2xl font-bold text-[#1F4E78] mt-1">0</div>
+                    <div class="text-[11px] text-slate-400 mt-1">COUNT(*) WHERE lop = ?</div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div class="text-xs text-slate-500 font-medium">ĐTB chung toàn lớp</div>
+                    <div id="kpiDtbChung" class="text-2xl font-bold text-emerald-600 mt-1">0.00</div>
+                    <div id="kpiMinMax" class="text-[11px] text-slate-400 mt-1">Min: - | Max: -</div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div class="text-xs text-slate-500 font-medium">ĐTB từng môn (T / L / H)</div>
+                    <div id="kpiDtbMon" class="text-base sm:text-lg font-bold text-slate-800 mt-1.5">- / - / -</div>
+                    <div class="text-[11px] text-slate-400 mt-1">AVG() bỏ qua giá trị NULL</div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div class="text-xs text-slate-500 font-medium">Độ lệch chuẩn (Std)</div>
+                    <div id="kpiStd" class="text-2xl font-bold text-indigo-600 mt-1">0.00</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Đo độ phân tán điểm (math)</div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 col-span-2 sm:col-span-1">
+                    <div class="text-xs text-slate-500 font-medium">SV thiếu điểm</div>
+                    <div id="kpiSvThieu" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+                    <div class="text-[11px] text-slate-400 mt-1">so_mon_thieu &gt; 0</div>
+                </div>
+            </div>
+
+            <!-- Biểu đồ trực quan phân bố học lực & ĐTB theo môn -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Biểu đồ 1: Phân bố học lực -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                    <h3 class="text-sm font-bold text-[#1F4E78] mb-1">
+                        <i class="fa-solid fa-chart-bar mr-1.5"></i>Phân bố xếp loại học lực lớp 67.KHMT
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-4">Truy vấn GROUP BY hoc_luc trên cơ sở dữ liệu sạch</p>
+                    <div id="bieuDoHocLuc" class="space-y-3.5"></div>
+                </div>
+
+                <!-- Biểu đồ 2: So sánh điểm trung bình 3 môn -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                    <h3 class="text-sm font-bold text-[#1F4E78] mb-1">
+                        <i class="fa-solid fa-chart-line mr-1.5"></i>So sánh điểm trung bình theo từng môn học
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-4">Tính trung bình trên các sinh viên đã có điểm môn tương ứng</p>
+                    <div id="bieuDoMonHoc" class="space-y-4"></div>
+                </div>
+            </div>
+
+            <!-- 2 Bảng chuyên đề: Sheet Thieu_diem & Cảnh báo học vụ -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Bảng 1: Sheet Thieu_diem -->
+                <div class="bg-white rounded-xl shadow-sm border border-amber-200 p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-amber-800 flex items-center gap-2">
+                            <i class="fa-solid fa-file-excel text-amber-600"></i>
+                            <span>Danh sách thiếu điểm (Sheet: Thieu_diem)</span>
+                        </h3>
+                        <span id="demSheetThieu" class="px-2.5 py-0.5 bg-amber-100 text-amber-800 rounded-full text-xs font-semibold">0 SV</span>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-amber-50 text-amber-900 border-b border-amber-200">
+                                <tr>
+                                    <th class="py-2.5 px-3 font-semibold">MSSV</th>
+                                    <th class="py-2.5 px-3 font-semibold">Họ và tên</th>
+                                    <th class="py-2.5 px-3 font-semibold text-center">Số môn thiếu</th>
+                                    <th class="py-2.5 px-3 font-semibold">Môn thiếu điểm</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodySheetThieu" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Bảng 2: Danh sách cảnh báo học vụ -->
+                <div class="bg-white rounded-xl shadow-sm border border-red-200 p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-red-800 flex items-center gap-2">
+                            <i class="fa-solid fa-bell text-red-600"></i>
+                            <span>Cảnh báo học vụ (ĐTB &lt; 5.0 hoặc thiếu điểm)</span>
+                        </h3>
+                        <span id="demCanhBao" class="px-2.5 py-0.5 bg-red-100 text-red-800 rounded-full text-xs font-semibold">0 SV</span>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-red-50 text-red-900 border-b border-red-200">
+                                <tr>
+                                    <th class="py-2.5 px-3 font-semibold">MSSV</th>
+                                    <th class="py-2.5 px-3 font-semibold">Họ và tên</th>
+                                    <th class="py-2.5 px-3 font-semibold text-center">ĐTB</th>
+                                    <th class="py-2.5 px-3 font-semibold">Lý do cảnh báo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyCanhBao" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Chân trang -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+        Đề tài Bài tập lớn: <strong>Lập trình Python cho học máy</strong> • GVHD: Thầy Nguyễn Văn Nam • Lớp 67.KHMT
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. DỮ LIỆU MẪU THÔ (MÔ PHỎNG TỆP diem_thi.csv CỦA LỚP 67.KHMT)
+        // =========================================================================
+        const DU_LIEU_MAU_CSV = `mssv,ho_ten,lop,toan,ly,hoa
+67131560,"  nguyễn hoàng   anh kiệt ",67.KHMT,8.5,9.0,8.75
+67130577,Nguyễn Quốc Dũng,"  67.khmt ","7,5",8.0,7.25
+67134370,"Trần, Anh Tuấn",67.KHMT,9.2,8.8,9.5
+67130104,"Phạm, Thị Minh Thư",67.KHMT,"8,0","7,5",8.5
+67130105,"  Lê Thị   Mai Hương",67.KHMT,6.5,,7.0
+67130106,"Đặng Văn   Hùng ",67.KHMT,,,6.0
+67130107,Võ Ngọc Bảo Trâm,67.KHMT,7.5,8.0,
+67130108,"Hoàng Minh   Tâm",67.KHMT,3.5,4.0,3.0
+67130109,Vũ Thị Thanh Trúc,67.KHMT,4.2,3.8,
+67130110,Bùi Tấn Phát,67.KHMT,5.5,5.0,5.25
+67130111,Đoàn Gia Hân,67.KHMT,6.75,6.5,6.25
+67130112,Đỗ Đức Thắng,67.KHMT,11.5,7.0,8.0
+67130113,Ngô Ngọc Ánh,67.KHMT,6.5,-2.0,7.0
+67130114,Lý Gia Bảo,67.KHMT,abc,7.5,8.0
+,Nguyễn Văn Vô Danh,67.KHMT,7.0,7.0,7.0
+67130115,Trịnh Hoài Nam,67.CNTT-1,8.0,8.0,8.0`;
+
+        // Biến trạng thái lưu trữ toàn cục
+        let danhSachRaw = [];
+        let danhSachHopLe = [];
+        let danhSachLoi = [];
+
+        // =========================================================================
+        // 2. BỘ PHÂN TÍCH CSV CHUẨN RFC 4180 (XỬ LÝ DẤU PHẨY TRONG NGOẶC KÉP)
+        // =========================================================================
+        function phanTichDongCsv(dongText) {
+            const ketQua = [];
+            let hienTai = "";
+            let trongNgoacKep = false;
+
+            for (let i = 0; i < dongText.length; i++) {
+                const kyTu = dongText[i];
+                if (kyTu === '"') {
+                    if (trongNgoacKep && dongText[i + 1] === '"') {
+                        hienTai += '"';
+                        i++;
+                    } else {
+                        trongNgoacKep = !trongNgoacKep;
+                    }
+                } else if (kyTu === ',' && !trongNgoacKep) {
+                    ketQua.push(hienTai);
+                    hienTai = "";
+                } else {
+                    hienTai += kyTu;
+                }
+            }
+            ketQua.push(hienTai);
+            return ketQua;
+        }
+
+        function docNoiDungCsv(noiDungCsv) {
+            const cacDong = noiDungCsv.replace(/\r\n/g, "\n").split("\n").filter(line => line.trim() !== "");
+            if (cacDong.length < 2) {
+                hienThongBao("Tệp CSV không có dữ liệu hợp lệ!", "error");
+                return;
+            }
+            const tieuDe = phanTichDongCsv(cacDong[0]).map(h => h.trim().toLowerCase());
+            danhSachRaw = [];
+
+            for (let i = 1; i < cacDong.length; i++) {
+                const giaTri = phanTichDongCsv(cacDong[i]);
+                const obj = { _soDong: i + 1 };
+                tieuDe.forEach((cot, idx) => {
+                    obj[cot] = giaTri[idx] !== undefined ? giaTri[idx] : "";
+                });
+                danhSachRaw.push(obj);
+            }
+            chayQuyTrinhLamSach();
+        }
+
+        // =========================================================================
+        // 3. MÔ HÌNH HƯỚNG ĐỐI TƯỢNG SinhVien & KIỂM TRA RÀNG BUỘC (OOP)
+        // =========================================================================
+        function chuanHoaChuoi(chuoi, vietHoaTen = false) {
+            if (typeof chuoi !== "string") {
+                throw new Error("ValueError: Dữ liệu văn bản phải ở dạng chuỗi.");
+            }
+            // Chuẩn hóa NFC tiếng Việt, xóa dấu phẩy ngăn cách họ-tên, gộp khoảng trắng
+            let kq = chuoi.normalize("NFC").trim();
+            kq = kq.replace(/\s*,\s*/g, " ");
+            kq = kq.replace(/\s+/g, " ");
+
+            if (vietHoaTen && kq.length > 0) {
+                kq = kq.split(" ").map(tu => tu.charAt(0).toUpperCase() + tu.slice(1).toLowerCase()).join(" ");
+            }
+            return kq;
+        }
+
+        class SinhVien {
+            static LOP_CHUAN = "67.KHMT";
+
+            constructor({ mssv, ho_ten, lop, toan, ly, hoa }) {
+                this.mssv = this._kiemTraMssv(mssv);
+                this.ho_ten = this._kiemTraHoTen(ho_ten);
+                this.lop = this._kiemTraLop(lop);
+                this.toan = this._kiemTraDiem(toan, "Toán");
+                this.ly = this._kiemTraDiem(ly, "Lý");
+                this.hoa = this._kiemTraDiem(hoa, "Hóa");
+            }
+
+            _kiemTraMssv(giaTri) {
+                const ma = chuanHoaChuoi(String(giaTri ?? ""));
+                if (!/^\d{8}$/.test(ma)) {
+                    throw new Error(`ValueError: MSSV không hợp lệ ('${giaTri}') - phải gồm đúng 8 chữ số.`);
+                }
+                return ma;
+            }
+
+            _kiemTraHoTen(giaTri) {
+                const ten = chuanHoaChuoi(String(giaTri ?? ""), true);
+                if (!ten || ten.length < 2) {
+                    throw new Error("ValueError: Họ tên sinh viên không được để trống.");
+                }
+                if (/\d/.test(ten)) {
+                    throw new Error(`ValueError: Họ tên không được chứa chữ số ('${ten}').`);
+                }
+                return ten;
+            }
+
+            _kiemTraLop(giaTri) {
+                const maLop = chuanHoaChuoi(String(giaTri ?? "")).toUpperCase();
+                if (!maLop) {
+                    throw new Error("ValueError: Tên lớp không được để trống.");
+                }
+                if (maLop !== SinhVien.LOP_CHUAN) {
+                    throw new Error(`ValueError: Sai lớp ('${maLop}') - hệ thống chỉ tiếp nhận lớp ${SinhVien.LOP_CHUAN}.`);
+                }
+                return maLop;
+            }
+
+            _kiemTraDiem(giaTri, tenMon) {
+                if (giaTri === null || giaTri === undefined) return null;
+                const chuoi = String(giaTri).trim().replace(",", ".");
+                // Giữ nguyên null (None) nếu ô điểm trống, tuyệt đối không gán bằng 0
+                if (chuoi === "") return null;
+
+                if (!/^-?\d+(\.\d+)?$/.test(chuoi)) {
+                    throw new Error(`ValueError: Điểm môn ${tenMon} không phải số hợp lệ ('${giaTri}').`);
+                }
+                const diem = parseFloat(chuoi);
+                if (Number.isNaN(diem) || diem < 0 || diem > 10) {
+                    throw new Error(`ValueError: Điểm môn ${tenMon} (${diem}) nằm ngoài miền giá trị [0, 10].`);
+                }
+                return Math.round(diem * 100) / 100;
+            }
+
+            get danhSachDiemCo() {
+                return [this.toan, this.ly, this.hoa].filter(d => d !== null);
+            }
+
+            get so_mon_thieu() {
+                return 3 - this.danhSachDiemCo.length;
+            }
+
+            get cac_mon_thieu() {
+                const thieu = [];
+                if (this.toan === null) thieu.push("Toán");
+                if (this.ly === null) thieu.push("Lý");
+                if (this.hoa === null) thieu.push("Hóa");
+                return thieu.length > 0 ? thieu.join(", ") : "Đủ điểm";
+            }
+
+            get diem_tb() {
+                const ds = this.danhSachDiemCo;
+                if (ds.length === 0) return null;
+                const tong = ds.reduce((acc, v) => acc + v, 0);
+                return Math.round((tong / ds.length) * 100) / 100;
+            }
+
+            get hoc_luc() {
+                const dtb = this.diem_tb;
+                if (dtb === null) return "Chưa xếp loại";
+                if (dtb >= 8.0) return "Giỏi";
+                if (dtb >= 6.5) return "Khá";
+                if (dtb >= 5.0) return "Trung bình";
+                return "Yếu";
+            }
+        }
+
+        // =========================================================================
+        // 4. THỰC THI PIPELINE LÀM SẠCH & CẬP NHẬT GIAO DIỆN
+        // =========================================================================
+        function chayQuyTrinhLamSach() {
+            danhSachHopLe = [];
+            danhSachLoi = [];
+            const tapMssv = new Set();
+
+            danhSachRaw.forEach(dong => {
+                try {
+                    const sv = new SinhVien(dong);
+                    if (tapMssv.has(sv.mssv)) {
+                        throw new Error(`ValueError: Trùng lặp MSSV '${sv.mssv}' trong bảng điểm.`);
+                    }
+                    tapMssv.add(sv.mssv);
+                    danhSachHopLe.push(sv);
+                } catch (err) {
+                    danhSachLoi.push({
+                        soDong: dong._soDong,
+                        duLieu: dong,
+                        lyDo: err.message
+                    });
+                }
+            });
+
+            renderBangTho();
+            renderBangSachVaLoi();
+            renderThongKeVaBieuDo();
+        }
+
+        function renderBangTho() {
+            const tbody = document.getElementById("tbodyDuLieuTho");
+            document.getElementById("demDongTho").textContent = `${danhSachRaw.length} dòng dữ liệu`;
+
+            tbody.innerHTML = danhSachRaw.map(d => {
+                const coLoi = danhSachLoi.some(err => err.soDong === d._soDong);
+                const rowClass = coLoi ? "bg-red-50/70 text-red-900" : "hover:bg-slate-50";
+                return `
+                    <tr class="${rowClass}">
+                        <td class="py-2 px-3 font-semibold text-slate-500">#${d._soDong}</td>
+                        <td class="py-2 px-3">${escapeHtml(d.mssv || "NULL")}</td>
+                        <td class="py-2 px-3">${escapeHtml(d.ho_ten || "")}</td>
+                        <td class="py-2 px-3">${escapeHtml(d.lop || "")}</td>
+                        <td class="py-2 px-3 text-center">${d.toan === "" ? '<span class="text-slate-400 italic">trống</span>' : escapeHtml(d.toan)}</td>
+                        <td class="py-2 px-3 text-center">${d.ly === "" ? '<span class="text-slate-400 italic">trống</span>' : escapeHtml(d.ly)}</td>
+                        <td class="py-2 px-3 text-center">${d.hoa === "" ? '<span class="text-slate-400 italic">trống</span>' : escapeHtml(d.hoa)}</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function formatDiemCell(diem) {
+            if (diem === null) {
+                return `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-xs font-semibold">None</span>`;
+            }
+            return `<span class="font-medium">${diem.toFixed(2)}</span>`;
+        }
+
+        function renderBadgeHocLuc(hocLuc) {
+            const styles = {
+                "Giỏi": "bg-emerald-100 text-emerald-800 border-emerald-200",
+                "Khá": "bg-blue-100 text-blue-800 border-blue-200",
+                "Trung bình": "bg-slate-100 text-slate-700 border-slate-200",
+                "Yếu": "bg-red-100 text-red-800 border-red-200",
+                "Chưa xếp loại": "bg-amber-100 text-amber-800 border-amber-200"
+            };
+            return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${styles[hocLuc] || ""}">${hocLuc}</span>`;
+        }
+
+        function renderBangSachVaLoi() {
+            // Cập nhật badge đếm lỗi trên thanh tab
+            document.getElementById("badge-loi").textContent = `${danhSachLoi.length} lỗi`;
+            document.getElementById("demHopLe").textContent = `${danhSachHopLe.length} sinh viên hợp lệ`;
+            document.getElementById("demLoi").textContent = `${danhSachLoi.length} bản ghi lỗi`;
+
+            // Render bảng sạch
+            const tbodySach = document.getElementById("tbodyDuLieuSach");
+            tbodySach.innerHTML = danhSachHopLe.map(sv => {
+                const bgRow = sv.so_mon_thieu > 0 ? "bg-amber-50/70" : "hover:bg-slate-50";
+                const dtbHienThi = sv.diem_tb !== null ? sv.diem_tb.toFixed(2) : "N/A";
+                return `
+                    <tr class="${bgRow}">
+                        <td class="py-2.5 px-3 font-mono font-semibold text-[#1F4E78]">${sv.mssv}</td>
+                        <td class="py-2.5 px-3 font-medium text-slate-800">${escapeHtml(sv.ho_ten)}</td>
+                        <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 bg-slate-100 rounded text-xs font-semibold">${sv.lop}</span></td>
+                        <td class="py-2.5 px-3 text-center">${formatDiemCell(sv.toan)}</td>
+                        <td class="py-2.5 px-3 text-center">${formatDiemCell(sv.ly)}</td>
+                        <td class="py-2.5 px-3 text-center">${formatDiemCell(sv.hoa)}</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-slate-900">${dtbHienThi}</td>
+                        <td class="py-2.5 px-3 text-center">
+                            ${sv.so_mon_thieu > 0 
+                                ? `<span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 font-bold text-xs">${sv.so_mon_thieu}</span>` 
+                                : `<span class="text-slate-400">0</span>`}
+                        </td>
+                        <td class="py-2.5 px-3 text-center">${renderBadgeHocLuc(sv.hoc_luc)}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            // Render nhật ký lỗi
+            const containerLoi = document.getElementById("danhSachLoiContainer");
+            if (danhSachLoi.length === 0) {
+                containerLoi.innerHTML = `<div class="text-xs text-slate-500 italic py-2">Không có bản ghi nào vi phạm ràng buộc dữ liệu.</div>`;
+            } else {
+                containerLoi.innerHTML = danhSachLoi.map(err => `
+                    <div class="p-3 rounded-lg bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                        <div>
+                            <span class="font-bold text-red-800">Dòng #${err.soDong}</span>
+                            <span class="text-slate-600 ml-1">(MSSV: <code>${escapeHtml(err.duLieu.mssv || "trống")}</code> | Tên: <code>${escapeHtml(err.duLieu.ho_ten || "trống")}</code> | Lớp: <code>${escapeHtml(err.duLieu.lop || "trống")}</code>)</span>
+                        </div>
+                        <div class="font-mono font-semibold text-red-700 bg-white px-2.5 py-1 rounded border border-red-200">
+                            ${escapeHtml(err.lyDo)}
+                        </div>
+                    </div>
+                `).join("");
+            }
+        }
+
+        function tinhTrungBinhMang(arr) {
+            if (arr.length === 0) return null;
+            return arr.reduce((a, b) => a + b, 0) / arr.length;
+        }
+
+        function renderThongKeVaBieuDo() {
+            const siSo = danhSachHopLe.length;
+            const dsDtb = danhSachHopLe.map(s => s.diem_tb).filter(d => d !== null);
+            const dsToan = danhSachHopLe.map(s => s.toan).filter(d => d !== null);
+            const dsLy = danhSachHopLe.map(s => s.ly).filter(d => d !== null);
+            const dsHoa = danhSachHopLe.map(s => s.hoa).filter(d => d !== null);
+
+            const dtbChung = tinhTrungBinhMang(dsDtb);
+            const dtbToan = tinhTrungBinhMang(dsToan);
+            const dtbLy = tinhTrungBinhMang(dsLy);
+            const dtbHoa = tinhTrungBinhMang(dsHoa);
+
+            // Tính độ lệch chuẩn (Population Standard Deviation giống module math trong Python)
+            let std = 0;
+            if (dsDtb.length > 1) {
+                const phuongSai = dsDtb.reduce((acc, x) => acc + Math.pow(x - dtbChung, 2), 0) / dsDtb.length;
+                std = Math.sqrt(phuongSai);
+            }
+
+            const dsThieuDiem = danhSachHopLe.filter(s => s.so_mon_thieu > 0);
+            const dsCanhBao = danhSachHopLe
+                .filter(s => (s.diem_tb !== null && s.diem_tb < 5.0) || s.diem_tb === null || s.so_mon_thieu > 0)
+                .sort((a, b) => b.so_mon_thieu - a.so_mon_thieu || (a.diem_tb ?? -1) - (b.diem_tb ?? -1));
+
+            // Cập nhật KPI Cards
+            document.getElementById("kpiSiSo").textContent = `${siSo} SV`;
+            document.getElementById("kpiDtbChung").textContent = dtbChung !== null ? dtbChung.toFixed(2) : "N/A";
+            document.getElementById("kpiMinMax").textContent = dsDtb.length > 0
+                ? `Thấp nhất: ${Math.min(...dsDtb).toFixed(2)} | Cao nhất: ${Math.max(...dsDtb).toFixed(2)}`
+                : "Chưa có dữ liệu";
+            document.getElementById("kpiDtbMon").textContent =
+                `${dtbToan !== null ? dtbToan.toFixed(2) : "-"} / ${dtbLy !== null ? dtbLy.toFixed(2) : "-"} / ${dtbHoa !== null ? dtbHoa.toFixed(2) : "-"}`;
+            document.getElementById("kpiStd").textContent = std.toFixed(2);
+            document.getElementById("kpiSvThieu").textContent = `${dsThieuDiem.length} SV`;
+
+            // Biểu đồ phân bố học lực
+            const nhomHocLuc = [
+                { ten: "Giỏi (ĐTB ≥ 8.0)", key: "Giỏi", mau: "bg-emerald-500" },
+                { ten: "Khá (6.5 ≤ ĐTB < 8.0)", key: "Khá", mau: "bg-blue-500" },
+                { ten: "Trung bình (5.0 ≤ ĐTB < 6.5)", key: "Trung bình", mau: "bg-slate-500" },
+                { ten: "Yếu (ĐTB < 5.0)", key: "Yếu", mau: "bg-red-500" }
+            ];
+            document.getElementById("bieuDoHocLuc").innerHTML = nhomHocLuc.map(nhom => {
+                const soLuong = danhSachHopLe.filter(s => s.hoc_luc === nhom.key).length;
+                const tyLe = siSo > 0 ? (soLuong / siSo) * 100 : 0;
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-slate-700">${nhom.ten}</span>
+                            <span class="font-bold text-slate-900">${soLuong} SV (${tyLe.toFixed(1)}%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                            <div class="${nhom.mau} h-3 rounded-full transition-all duration-500" style="width: ${tyLe}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            // Biểu đồ điểm trung bình theo môn
+            const monHocData = [
+                { ten: "Môn Toán", giaTri: dtbToan, mau: "bg-[#1F4E78]", soBai: dsToan.length },
+                { ten: "Môn Vật Lý", giaTri: dtbLy, mau: "bg-sky-600", soBai: dsLy.length },
+                { ten: "Môn Hóa Học", giaTri: dtbHoa, mau: "bg-indigo-600", soBai: dsHoa.length }
+            ];
+            document.getElementById("bieuDoMonHoc").innerHTML = monHocData.map(m => {
+                const val = m.giaTri ?? 0;
+                const phanTram = (val / 10) * 100;
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-slate-700">${m.ten} <span class="text-slate-400">(${m.soBai}/${siSo} SV có điểm)</span></span>
+                            <span class="font-bold text-[#1F4E78]">${m.giaTri !== null ? m.giaTri.toFixed(2) : "N/A"} / 10</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-3.5 overflow-hidden">
+                            <div class="${m.mau} h-3.5 rounded-full transition-all duration-500" style="width: ${phanTram}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            // Bảng Sheet Thieu_diem
+            document.getElementById("demSheetThieu").textContent = `${dsThieuDiem.length} SV`;
+            document.getElementById("tbodySheetThieu").innerHTML = dsThieuDiem.length === 0
+                ? `<tr><td colspan="4" class="py-4 text-center text-slate-400 italic">Tất cả sinh viên đều đủ điểm 3 môn.</td></tr>`
+                : dsThieuDiem.map(sv => `
+                    <tr class="hover:bg-amber-50/50">
+                        <td class="py-2 px-3 font-mono font-semibold">${sv.mssv}</td>
+                        <td class="py-2 px-3 font-medium">${escapeHtml(sv.ho_ten)}</td>
+                        <td class="py-2 px-3 text-center font-bold text-amber-700">${sv.so_mon_thieu}</td>
+                        <td class="py-2 px-3 text-amber-900 font-medium">${sv.cac_mon_thieu}</td>
+                    </tr>
+                `).join("");
+
+            // Bảng Cảnh báo học vụ
+            document.getElementById("demCanhBao").textContent = `${dsCanhBao.length} SV`;
+            document.getElementById("tbodyCanhBao").innerHTML = dsCanhBao.length === 0
+                ? `<tr><td colspan="4" class="py-4 text-center text-slate-400 italic">Không có sinh viên nào thuộc diện cảnh báo học vụ.</td></tr>`
+                : dsCanhBao.map(sv => {
+                    const lyDo = [];
+                    if (sv.so_mon_thieu > 0) lyDo.push(`Thiếu ${sv.so_mon_thieu} môn`);
+                    if (sv.diem_tb !== null && sv.diem_tb < 5.0) lyDo.push(`ĐTB dưới 5.0 (${sv.hoc_luc})`);
+                    return `
+                        <tr class="hover:bg-red-50/50">
+                            <td class="py-2 px-3 font-mono font-semibold">${sv.mssv}</td>
+                            <td class="py-2 px-3 font-medium">${escapeHtml(sv.ho_ten)}</td>
+                            <td class="py-2 px-3 text-center font-bold">${sv.diem_tb !== null ? sv.diem_tb.toFixed(2) : "N/A"}</td>
+                            <td class="py-2 px-3 text-red-700 font-semibold">${lyDo.join(" • ")}</td>
+                        </tr>
+                    `;
+                }).join("");
+        }
+
+        // =========================================================================
+        // 5. CÁC HÀM TƯƠNG TÁC NGƯỜI DÙNG (CHUYỂN TAB, NẠP FILE, XUẤT CSV)
+        // =========================================================================
+        function chuyenTab(tabId) {
+            ["tab-nhap", "tab-lam-sach", "tab-thong-ke"].forEach(id => {
+                document.getElementById(id).classList.add("hidden");
+                const btn = document.getElementById("btn-" + id);
+                btn.classList.remove("tab-active");
+                btn.classList.add("text-slate-600");
+                const badgeSo = btn.querySelector("span:first-child");
+                badgeSo.classList.remove("bg-[#1F4E78]", "text-white");
+                badgeSo.classList.add("bg-slate-200", "text-slate-700");
+            });
+
+            document.getElementById(tabId).classList.remove("hidden");
+            const activeBtn = document.getElementById("btn-" + tabId);
+            activeBtn.classList.add("tab-active");
+            activeBtn.classList.remove("text-slate-600");
+            const activeBadge = activeBtn.querySelector("span:first-child");
+            activeBadge.classList.remove("bg-slate-200", "text-slate-700");
+            activeBadge.classList.add("bg-[#1F4E78]", "text-white");
+        }
+
+        function napDuLieuMau() {
+            docNoiDungCsv(DU_LIEU_MAU_CSV);
+            hienThongBao(`Đã nạp dữ liệu mẫu lớp 67.KHMT: ${danhSachHopLe.length} hợp lệ, ${danhSachLoi.length} lỗi bị chặn.`, "success");
+        }
+
+        function docFileCsvTuMay(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                docNoiDungCsv(e.target.result);
+                hienThongBao(`Đã đọc tệp '${file.name}': ${danhSachHopLe.length} bản ghi hợp lệ.`, "success");
+                chuyenTab("tab-lam-sach");
+            };
+            reader.readAsText(file, "UTF-8");
+            event.target.value = "";
+        }
+
+        function themDongThuCong(event) {
+            event.preventDefault();
+            const dongMoi = {
+                _soDong: danhSachRaw.length + 2,
+                mssv: document.getElementById("inMssv").value,
+                ho_ten: document.getElementById("inHoTen").value,
+                lop: document.getElementById("inLop").value,
+                toan: document.getElementById("inToan").value,
+                ly: document.getElementById("inLy").value,
+                hoa: document.getElementById("inHoa").value
+            };
+            danhSachRaw.push(dongMoi);
+            const soLoiTruoc = danhSachLoi.length;
+            chayQuyTrinhLamSach();
+
+            if (danhSachLoi.length > soLoiTruoc) {
+                const loiMoi = danhSachLoi[danhSachLoi.length - 1];
+                hienThongBao(`Bản ghi bị từ chối: ${loiMoi.lyDo}`, "error");
+            } else {
+                hienThongBao(`Đã thêm và chuẩn hóa sinh viên '${dongMoi.ho_ten.trim()}' thành công!`, "success");
+            }
+            document.getElementById("formThemDong").reset();
+            document.getElementById("inLop").value = "67.KHMT";
+            chuyenTab("tab-lam-sach");
+        }
+
+        function xuatFileCsvSach() {
+            if (danhSachHopLe.length === 0) {
+                hienThongBao("Chưa có dữ liệu sạch để xuất tệp!", "error");
+                return;
+            }
+            const header = ["mssv", "ho_ten", "lop", "toan", "ly", "hoa", "diem_tb", "so_mon_thieu", "hoc_luc"];
+            const dongCsv = [header.join(",")];
+
+            danhSachHopLe.forEach(sv => {
+                const row = [
+                    sv.mssv,
+                    `"${sv.ho_ten.replace(/"/g, '""')}"`,
+                    sv.lop,
+                    sv.toan !== null ? sv.toan : "",
+                    sv.ly !== null ? sv.ly : "",
+                    sv.hoa !== null ? sv.hoa : "",
+                    sv.diem_tb !== null ? sv.diem_tb : "",
+                    sv.so_mon_thieu,
+                    sv.hoc_luc
+                ];
+                dongCsv.push(row.join(","));
+            });
+
+            // Thêm BOM UTF-8 (\uFEFF) để mở trực tiếp trên Microsoft Excel không bị lỗi font tiếng Việt
+            const blob = new Blob(["\uFEFF" + dongCsv.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "diem_sach.csv";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            hienThongBao("Đã xuất và tải xuống tệp diem_sach.csv (UTF-8)!", "success");
+        }
+
+        function hienThongBao(noiDung, loai = "success") {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            const mau = loai === "error"
+                ? "bg-red-700 text-white border-red-800"
+                : "bg-[#1F4E78] text-white border-[#163856]";
+            const icon = loai === "error" ? "fa-circle-exclamation" : "fa-circle-check";
+
+            toast.className = `${mau} border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm flex items-start gap-2.5 transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${icon} mt-0.5"></i><span>${escapeHtml(noiDung)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        // Khởi chạy mặc định với tập dữ liệu mẫu lớp 67.KHMT khi mở trang
+        window.onload = function() {
+            docNoiDungCsv(DU_LIEU_MAU_CSV);
+        };
+    </script>
+</body>
+</html>
